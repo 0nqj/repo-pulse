@@ -40,6 +40,8 @@ test("exporta três páginas com destinos e conteúdo próprios", async () => {
   assert.doesNotMatch(history, /id="chart-title"|id="schedule-title"/);
   assert.match(automation, /<h1>Automação<\/h1>/);
   assert.match(automation, /Agenda de coleta/);
+  assert.match(automation, /12 a 20 leituras/);
+  assert.doesNotMatch(automation, /14h07|:07<\/strong>/);
   assert.match(automation, /github-actions\[bot\]/);
   assert.match(automation, /workflows\/collect-metrics\.yml/);
   assert.match(automation, /workflows\/archive-month\.yml/);
@@ -47,9 +49,10 @@ test("exporta três páginas com destinos e conteúdo próprios", async () => {
 });
 
 test("mantém dados e agenda explicitamente automatizados", async () => {
-  const [rawData, workflow, deployWorkflow] = await Promise.all([
+  const [rawData, workflow, session, deployWorkflow] = await Promise.all([
     readFile(new URL("public/data/snapshots.json", root), "utf8"),
     readFile(new URL(".github/workflows/collect-metrics.yml", root), "utf8"),
+    readFile(new URL("scripts/collection-session.mjs", root), "utf8"),
     readFile(new URL(".github/workflows/deploy-pages.yml", root), "utf8"),
   ]);
 
@@ -59,10 +62,11 @@ test("mantém dados e agenda explicitamente automatizados", async () => {
     assert.equal(snapshot.automated, true);
     assert.equal(snapshot.source, "github-api");
   }
-  assert.match(workflow, /cron: "7 14-21 \* \* \*"/);
+  const triggers = [...workflow.matchAll(/cron: "(\d+) (\d+) \* \* \*"/g)];
+  assert.deepEqual(triggers.map(([, minute, hour]) => hour + ":" + minute), ["8:11", "13:37", "18:19", "20:43"]);
   assert.match(workflow, /timezone: "America\/Sao_Paulo"/);
-  assert.match(workflow, /github-actions\[bot\]/);
-  assert.match(workflow, /repository snapshot \[bot\]/);
+  assert.match(session, /github-actions\[bot\]/);
+  assert.match(session, /repository snapshot \[bot\]/);
   assert.match(workflow, /actions\/checkout@v7/);
   assert.match(workflow, /actions\/setup-node@v7/);
   assert.match(deployWorkflow, /workflow_run:/);

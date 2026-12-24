@@ -1,6 +1,6 @@
 # Repo Pulse
 
-Painel público de telemetria para um repositório GitHub. O projeto registra oito leituras diárias de métricas reais, das 14h às 21h no horário de São Paulo, e publica o histórico no GitHub Pages.
+Painel público de telemetria para um repositório GitHub. O projeto sorteia uma meta de 12 a 20 leituras reais por dia e publica o histórico no GitHub Pages.
 
 ## Transparência por padrão
 
@@ -12,7 +12,7 @@ Painel público de telemetria para um repositório GitHub. O projeto registra oi
 
 ## O que é registrado
 
-Cada leitura preserva estrelas, forks, itens abertos, observadores, linguagem principal, tamanho do repositório, branch padrão e o SHA observado na coleta. O arquivo mantém até 1.440 leituras, aproximadamente 180 dias na cadência normal.
+Cada leitura preserva estrelas, forks, itens abertos, observadores, linguagem principal, tamanho do repositório, branch padrão e o SHA observado na coleta. O arquivo mantém até 3.600 leituras, o equivalente a 180 dias na cadência máxima programada.
 
 ## Publicação
 
@@ -38,7 +38,11 @@ npm test
 
 ## Automação
 
-O workflow usa um agendamento com o fuso IANA `America/Sao_Paulo`, executando às 14:07, 15:07, 16:07, 17:07, 18:07, 19:07, 20:07 e 21:07. O minuto 07 reduz a chance de atrasos comuns no início exato da hora.
+O GitHub Actions agenda sessões às **08h11, 13h37, 18h19 e 20h43**, no horário de São Paulo. A meta varia entre **12 e 20 leituras**, conforme o repositório e a data local. Antes das 13h, a sessão busca um terço da meta. A partir das 13h, busca dois terços. Das 18h em diante, busca a meta completa.
+
+Cada sessão confere quantas leituras o dia já tem. Enquanto faltarem leituras para o período, consulta a API, publica um commit e aguarda um intervalo sorteado de **1 a 3 minutos** antes da próxima consulta. A chamada das 20h43 serve para recuperar leituras se outra sessão atrasar ou falhar. O painel exibe os horários reais. Se o Actions deixar de executar as sessões, o total do dia pode ficar abaixo da meta.
+
+Uma execução manual registra uma leitura. Marque **Completar as leituras previstas até este período** para recuperar a cota atual. A sessão para na virada do dia de São Paulo.
 
 ### Arquivo mensal
 
