@@ -6,7 +6,6 @@ import { dayKey, formatDay, localTime } from "../telemetry";
 export const metadata = { title: "Automação — Repo Pulse" };
 
 const latestDay = readings.filter((reading) => dayKey(reading.collectedAt) === referenceDay);
-const hours = Array.from({ length: 8 }, (_, i) => i + 14);
 
 export default function AutomationPage() {
   return (
@@ -18,25 +17,26 @@ export default function AutomationPage() {
             <Icon name="calendar" />
             Agenda de coleta
           </h2>
-          <span className="schedule-date">{formatDay(referenceDay)} · BRT</span>
+          <span className="schedule-date">
+            {formatDay(referenceDay)} · {latestDay.length} {latestDay.length === 1 ? "leitura" : "leituras"}
+          </span>
         </div>
-        <p>Coletas agendadas a cada hora, das 14h07 às 21h07, no horário de São Paulo.</p>
-        <div className="slots">
-          {hours.map((hour) => {
-            const reading = latestDay.find(
-              (row) => Number(localTime.format(new Date(row.collectedAt)).slice(0, 2)) === hour,
-            );
-            return (
-              <div key={hour}>
-                <strong>{hour}:07</strong>
-                <span className={reading ? "done" : ""}>
-                  <i />
-                  {reading ? "Registrada" : "Sem leitura"}
-                </span>
+        <p>
+          A meta varia de 12 a 20 leituras por dia. As sessões começam a partir das 08h11,
+          13h37, 18h19 e 20h43 de São Paulo. Dentro de cada sessão, o intervalo sorteado é de 1 a 3 minutos.
+        </p>
+        {latestDay.length > 0 && (
+          <div className="slots" role="list" aria-label="Horários reais das leituras do dia">
+            {latestDay.map((reading) => (
+              <div key={reading.collectedAt} role="listitem">
+                <strong>
+                  <time dateTime={reading.collectedAt}>{localTime.format(new Date(reading.collectedAt))}</time>
+                </strong>
+                <span className="done"><i />Registrada</span>
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
         <div className="schedule-note">
           <Icon name="bot" size={15} />
           <span>O github-actions[bot] registra as coletas com a marca [bot].</span>

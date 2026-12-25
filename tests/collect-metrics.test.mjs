@@ -4,16 +4,12 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import test from "node:test";
 
 const execute = promisify(execFile);
-const collector = fileURLToPath(
-  new URL("../scripts/collect-metrics.mjs", import.meta.url),
-);
 
-test("coleta dados reais do contrato da API e evita duplicatas na mesma hora", async () => {
+test("coleta a API, aceita leituras na mesma hora e ignora repetições imediatas", async () => {
   const workspace = await mkdtemp(join(tmpdir(), "repo-pulse-test-"));
   const server = createServer((request, response) => {
     response.setHeader("content-type", "application/json");
@@ -49,14 +45,24 @@ test("coleta dados reais do contrato da API e evita duplicatas na mesma hora", a
   };
 
   try {
-    await execute(process.execPath, [collector], { cwd: workspace, env: environment });
-    await execute(process.execPath, [collector], { cwd: workspace, env: environment });
+    const collectAt = (time) => execute(process.execPath, [
+      "--input-type=module", "-e",
+      `import { mock } from "node:test";
+       import { collectMetrics } from ${JSON.stringify(new URL("../scripts/collect-metrics.mjs", import.meta.url).href)};
+       mock.timers.enable({ apis: ["Date"], now: Date.parse(${JSON.stringify(time)}) });
+       await collectMetrics();`,
+    ], { cwd: workspace, env: environment });
+    await collectAt("2026-12-20T12:10:00Z");
+    await collectAt("2026-12-20T12:10:59Z");
+    await collectAt("2026-12-20T12:11:00Z");
 
     const snapshots = JSON.parse(
       await readFile(join(workspace, "public/data/snapshots.json"), "utf8"),
     );
 
-    assert.equal(snapshots.length, 1);
+    assert.deepEqual(snapshots.map((row) => row.collectedAt), [
+      "2026-12-20T12:10:00.000Z", "2026-12-20T12:11:00.000Z",
+    ]);
     assert.deepEqual(
       {
         automated: snapshots[0].automated,
